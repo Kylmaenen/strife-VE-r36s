@@ -1,0 +1,28 @@
+diff --git a/src/strife/doomstat.c b/src/strife/doomstat.c
+index 1dcbf66..184d7e9 100644
+--- a/src/strife/doomstat.c
++++ b/src/strife/doomstat.c
+@@ -37,8 +37,8 @@ boolean modifiedgame;            // set if homebrew PWAD stuff has been added
+ boolean         devparm;        // started game with -devparm
+ 
+ // haleyjd [SVE]: OpenGL renderer
+-boolean use3drenderer = true;
+-boolean default_use3drenderer = true;
++boolean use3drenderer = false;
++boolean default_use3drenderer = false;
+ 
+ // haleyjd [SVE]: skip movies config variable
+ boolean d_skipmovies = false;
+diff --git a/src/i_video.c b/src/i_video.c
+index cdd75cd..af447d0 100644
+--- a/src/i_video.c
++++ b/src/i_video.c
+@@ -212,7 +212,7 @@ char *video_driver = "";
+ // [SVE]
+ static boolean   firsttime = true;
+ static SDL_Cursor *cursors[FE_CURSOR_MAX];
+-static boolean using_opengl = true;
++static boolean using_opengl = false;
+ boolean rbGlInit = false;
+ 
+ static boolean png_screenshots = true;
