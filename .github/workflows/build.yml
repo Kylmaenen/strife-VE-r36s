@@ -1,0 +1,83 @@
+name: Build Strife VE R36S port
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build-aarch64:
+    runs-on: ubuntu-24.04-arm
+
+    steps:
+      - name: Checkout builder repo
+        uses: actions/checkout@v6
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            cmake \
+            ninja-build \
+            pkg-config \
+            libsdl2-dev \
+            libsdl2-mixer-dev \
+            libsdl2-net-dev \
+            libogg-dev \
+            libvorbis-dev \
+            libtheora-dev \
+            zlib1g-dev \
+            libpng-dev \
+            libgl-dev \
+            patchelf
+
+      - name: Fetch Strife VE source
+        run: |
+          git clone --depth 1 https://github.com/svkaiser/strife-ve.git source
+
+      - name: Apply R36S patches
+        run: |
+          cd source
+          git apply ../patches/r36s-software-renderer.patch
+
+      - name: Configure
+        run: |
+          cmake -S source -B build -GNinja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DENABLE_STEAM=OFF \
+            -DENABLE_GOG=OFF \
+            -DENABLE_LUNA=OFF
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Stage PortMaster package
+        run: |
+          set -eux
+          mkdir -p dist/strifeve dist/strifeve/libs.aarch64
+          cp build/strife-ve dist/strifeve/strife-ve.aarch64
+          chmod +x dist/strifeve/strife-ve.aarch64
+          cp port/StrifeVE.sh dist/StrifeVE.sh
+          chmod +x dist/StrifeVE.sh
+          cp port/strifeve/strife.cfg dist/strifeve/strife.cfg
+          cp port/strifeve/chocolate-strife.cfg dist/strifeve/chocolate-strife.cfg
+          cp port/strifeve/strife-ve.gptk dist/strifeve/strife-ve.gptk
+          cp port/strifeve/README-ASSETS.txt dist/strifeve/README-ASSETS.txt
+          ldd dist/strifeve/strife-ve.aarch64 | tee dist/strifeve/ldd.txt
+          while read -r lib; do
+            [ -f "$lib" ] || continue
+            case "$(basename "$lib")" in
+              libSDL2*.so*|libogg*.so*|libvorbis*.so*|libtheora*.so*|libpng*.so*|libz.so*|libGL.so*|libGLX.so*|libOpenGL.so*)
+                cp -av "$lib" dist/strifeve/libs.aarch64/ || true
+                ;;
+            esac
+          done < <(ldd dist/strifeve/strife-ve.aarch64 | awk '{ if ($3 ~ /^\//) print $3 }')
+          tar -C dist -czf strife-ve-r36s-port.tar.gz .
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: strife-ve-r36s-port
+          path: strife-ve-r36s-port.tar.gz
+          if-no-files-found: error
