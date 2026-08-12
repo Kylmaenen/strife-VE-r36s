@@ -37,13 +37,18 @@ jobs:
           git clone --depth 1 https://github.com/svkaiser/strife-ve.git source
 
       - name: Apply R36S patches
+        working-directory: source/strife-ve-src
         run: |
-          cd source
-          git apply ../patches/r36s-software-renderer.patch
+          set -eux
+          perl -0pi -e 's/boolean use3drenderer = true;/boolean use3drenderer = false;/' src/strife/doomstat.c
+          perl -0pi -e 's/boolean default_use3drenderer = true;/boolean default_use3drenderer = false;/' src/strife/doomstat.c
+          perl -0pi -e 's/static boolean using_opengl = true;/static boolean using_opengl = false;/' src/i_video.c
+          grep -n "use3drenderer\|default_use3drenderer" src/strife/doomstat.c
+          grep -n "using_opengl" src/i_video.c | head
 
       - name: Configure
         run: |
-          cmake -S source -B build -GNinja \
+          cmake -S source/strife-ve-src -B build -GNinja \
             -DCMAKE_BUILD_TYPE=Release \
             -DENABLE_STEAM=OFF \
             -DENABLE_GOG=OFF \
